@@ -21,3 +21,10 @@ rad.json
 *.flf
 #Test results file
 TestResults.xml
+node_modules/
+package-lock.json
+
+
+tigo_app/node_modules/
+tigo_app/platforms/
+tigo_app/plugins/

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tigo Sport Py - Reproductor Optimizado</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Hls.js -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        .tigo-blue { background-color: #0033a0; }
+        .tigo-blue-hover { background-color: #002270; }
+        .tigo-accent { color: #f2a900; }
+        .tigo-accent-bg { background-color: #f2a900; }
+        .tigo-border { border-color: #0033a0; }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+
+    <!-- Header / Navbar -->
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between shadow-lg sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="p-2 bg-blue-600 rounded-lg shadow-inner animate-pulse">
+                <i data-lucide="tv-2" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-black tracking-tight flex items-center gap-2">
+                    TIGO <span class="tigo-accent font-black">SPORT</span> <span class="bg-red-600 text-[10px] uppercase px-1.5 py-0.5 rounded font-bold tracking-widest text-white animate-pulse">PY</span>
+                </h1>
+                <p class="text-xs text-slate-400">Reproductor M3U8 de Alta Optimización</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span id="connection-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                Listo
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Grid Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 overflow-y-auto">
+
+        <!-- Video Player Column (2 Cols wide on large screen) -->
+        <div class="lg:col-span-2 flex flex-col space-y-4">
+
+            <!-- Video Container -->
+            <div class="relative aspect-video w-full bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-800 group">
+
+                <!-- Video Element -->
+                <video id="video" class="w-full h-full object-contain" playsinline preload="auto"></video>
+
+                <!-- Big Centered "Tigo Sport Py" Play Button Overlay (Initially Visible) -->
+                <div id="play-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 z-20 transition-all duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-tr from-blue-950/50 via-transparent to-slate-950/50"></div>
+
+                    <button id="big-play-btn" class="relative group/btn flex flex-col items-center justify-center p-8 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-full shadow-[0_0_50px_rgba(59,130,246,0.5)] transition-all duration-300 transform border-4 border-white/20">
+                        <i data-lucide="play" class="w-16 h-16 fill-white ml-2 transition-transform group-hover/btn:scale-110"></i>
+                    </button>
+
+                    <h2 class="mt-6 text-2xl font-extrabold tracking-wide text-white flex items-center gap-2">
+                        Tigo Sport <span class="tigo-accent">Py</span>
+                    </h2>
+                    <p class="text-sm text-slate-400 mt-2 text-center max-w-xs px-4">
+                        Haz clic para iniciar la transmisión optimizada y simular tokens.
+                    </p>
+
+                    <!-- Quick Info chips -->
+                    <div class="flex gap-2 mt-6">
+                        <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full flex items-center gap-1">
+                            <i data-lucide="zap" class="w-3 h-3 text-yellow-400"></i> Optimizado
+                        </span>
+                        <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full flex items-center gap-1">
+                            <i data-lucide="shield-check" class="w-3 h-3 text-emerald-400"></i> Token Virtual
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Custom Player Controls (Visible on Hover when playing) -->
+                <div id="player-controls" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4 flex flex-col space-y-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                    <!-- Progress Bar (for live, it's just a status indicator) -->
+                    <div class="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden cursor-pointer relative" id="progress-bar-container">
+                        <div id="progress-bar-buffered" class="absolute top-0 bottom-0 left-0 bg-slate-600/50 w-0"></div>
+                        <div id="progress-bar-current" class="absolute top-0 bottom-0 left-0 bg-blue-500 w-0"></div>
+                    </div>
+
+                    <!-- Control Buttons -->
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <button id="control-play" class="text-white hover:text-blue-400 transition-colors">
+                                <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                            </button>
+                            <button id="control-mute" class="text-white hover:text-blue-400 transition-colors">
+                                <i data-lucide="volume-2" class="w-5 h-5"></i>
+                            </button>
+                            <!-- Volume slider -->
+                            <input id="volume-slider" type="range" min="0" max="1" step="0.1" value="1" class="w-16 h-1 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-blue-500">
+
+                            <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span> EN VIVO
+                            </span>
+                        </div>
+
+                        <div class="flex items-center space-x-4">
+                            <!-- Quality / Level Select -->
+                            <select id="quality-selector" class="bg-slate-900/90 text-xs border border-slate-700 rounded px-2 py-1 text-slate-200 outline-none focus:border-blue-500 cursor-pointer">
+                                <option value="auto">Auto Calidad</option>
+                            </select>
+
+                            <button id="control-fullscreen" class="text-white hover:text-blue-400 transition-colors">
+                                <i data-lucide="maximize" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading Spinner -->
+                <div id="loading-spinner" class="absolute inset-0 flex items-center justify-center bg-slate-950/85 z-15 hidden">
+                    <div class="flex flex-col items-center space-y-4">
+                        <div class="relative">
+                            <div class="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i>
+                            </div>
+                        </div>
+                        <p class="text-sm font-medium text-slate-300">Optimizando y conectando transmisión...</p>
+                        <p id="spinner-status" class="text-xs text-slate-500">Inyectando token simulado...</p>
+                    </div>
+                </div>
+
+                <!-- Overlay Error Notice -->
+                <div id="error-overlay" class="absolute inset-0 flex items-center justify-center bg-slate-950/95 z-30 hidden">
+                    <div class="text-center p-6 max-w-md">
+                        <div class="w-16 h-16 bg-red-500/15 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white mb-2">Error de Reproducción</h3>
+                        <p class="text-sm text-slate-400 mb-4">No se pudo cargar la transmisión. Esto puede ocurrir debido a CORS, mixed content (HTTP en HTTPS), o caída del canal original.</p>
+                        <div class="flex justify-center gap-3">
+                            <button id="error-retry" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm font-semibold transition-colors">
+                                Reintentar
+                            </button>
+                            <button id="toggle-proxy-error" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm font-semibold text-slate-300 transition-colors">
+                                Activar Proxy Seguro
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Toast / Log panel inside Stream -->
+            <div id="log-panel" class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col h-40">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5 text-blue-500"></i> Registro de Consola de Optimización
+                    </span>
+                    <button id="clear-logs" class="text-[10px] text-slate-500 hover:text-slate-300 font-medium transition-colors">
+                        Limpiar
+                    </button>
+                </div>
+                <div id="log-output" class="flex-1 overflow-y-auto font-mono text-[11px] text-slate-400 space-y-1 scrollbar-thin scrollbar-thumb-slate-800">
+                    <div class="text-blue-400">[System] Listo para optimizar transmisión.</div>
+                    <div class="text-slate-500">[System] Haz clic en "Tigo Sport Py" para simular token e iniciar.</div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Side: Config & Stats Panel (1 Col) -->
+        <div class="space-y-6">
+
+            <!-- Optimization & Token Config Panel -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex items-center space-x-2 pb-2 border-b border-slate-800">
+                    <i data-lucide="sliders" class="w-5 h-5 text-blue-500"></i>
+                    <h3 class="font-bold text-white text-base">Ajustes de Optimización</h3>
+                </div>
+
+                <!-- Simulation Settings -->
+                <div class="space-y-4">
+
+                    <!-- Token simulation toggle -->
+                    <div class="flex items-start justify-between">
+                        <div class="space-y-0.5">
+                            <label class="text-sm font-semibold text-slate-200">Simulador de Token Activo</label>
+                            <p class="text-xs text-slate-400">Simula y refresca tokens de sesión de manera automática.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="token-simulation" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+
+                    <!-- Stream Proxy toggle -->
+                    <div class="flex items-start justify-between">
+                        <div class="space-y-0.5">
+                            <label class="text-sm font-semibold text-slate-200">Proxy del Servidor Local</label>
+                            <p class="text-xs text-slate-400">Recomendado en HTTPS para evitar bloqueos por contenido mixto (CORS).</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="stream-proxy" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+
+                    <!-- Low Latency Mode -->
+                    <div class="flex items-start justify-between">
+                        <div class="space-y-0.5">
+                            <label class="text-sm font-semibold text-slate-200">Modo Ultra Baja Latencia</label>
+                            <p class="text-xs text-slate-400">Reduce el retraso del directo optimizando el búfer de descarga.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="low-latency" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+
+                    <!-- Custom Buffer Length slider -->
+                    <div class="space-y-1.5 pt-2">
+                        <div class="flex justify-between">
+                            <label class="text-xs font-semibold text-slate-300">Tamaño del Búfer Máximo (Segundos)</label>
+                            <span id="buffer-val" class="text-xs font-mono text-blue-400 font-bold">12s</span>
+                        </div>
+                        <input id="buffer-slider" type="range" min="3" max="30" step="1" value="12" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    </div>
+                </div>
+
+                <div class="bg-blue-950/20 rounded-xl p-3 border border-blue-900/30 text-[11px] text-blue-400 leading-relaxed flex items-start gap-2">
+                    <i data-lucide="info" class="w-4 h-4 mt-0.5 shrink-0 text-blue-400"></i>
+                    <span>La URL remota directa es <code>http://45.170.130.224:8000/play/a04i/index.m3u8</code>. El proxy redirige y procesa las peticiones M3U8 y TS de manera fluida.</span>
+                </div>
+            </div>
+
+            <!-- Stats & Real-time Diagnostics -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex items-center space-x-2 pb-2 border-b border-slate-800">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5 text-emerald-500"></i>
+                    <h3 class="font-bold text-white text-base">Métricas en Tiempo Real</h3>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 gap-4">
+
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <span class="text-[10px] text-slate-400 font-medium block">Calidad Seleccionada</span>
+                        <span id="stat-quality" class="text-sm font-bold text-slate-100 font-mono">-</span>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <span class="text-[10px] text-slate-400 font-medium block">Tasa de Bits</span>
+                        <span id="stat-bandwidth" class="text-sm font-bold text-slate-100 font-mono">-</span>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <span class="text-[10px] text-slate-400 font-medium block">Búfer Acumulado</span>
+                        <span id="stat-buffer" class="text-sm font-bold text-emerald-400 font-mono">0.0s</span>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60">
+                        <span class="text-[10px] text-slate-400 font-medium block">Latencia estimada</span>
+                        <span id="stat-latency" class="text-sm font-bold text-slate-100 font-mono">-</span>
+                    </div>
+
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/60 col-span-2">
+                        <span class="text-[10px] text-slate-400 font-medium block">Estado de Autenticación Token</span>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span id="token-status-indicator" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                            <span id="stat-token" class="text-xs font-bold font-mono text-slate-300">Inactivo</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fast Optimization Trigger Buttons -->
+                <div class="pt-2 border-t border-slate-800/60 space-y-2">
+                    <button id="optimize-now" class="w-full flex items-center justify-center gap-2 py-2 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-xs font-bold text-white rounded-lg transition-all shadow-md">
+                        <i data-lucide="zap" class="w-4 h-4 text-yellow-400"></i> Optimizar Transmisión Ahora
+                    </button>
+                    <button id="refresh-token-now" class="w-full flex items-center justify-center gap-2 py-2 px-3 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 rounded-lg transition-all">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-400"></i> Forzar Refresco de Token
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-4 px-6 text-center text-slate-500 text-xs">
+        <p>&copy; 2026 Tigo Sport Py Player. Todos los derechos reservados. Diseñado para optimización avanzada.</p>
+    </footer>
+
+    <!-- Main JS logic -->
+    <script>
+        // Init Lucide Icons
+        lucide.createIcons();
+
+        // DOM elements
+        const video = document.getElementById('video');
+        const playOverlay = document.getElementById('play-overlay');
+        const bigPlayBtn = document.getElementById('big-play-btn');
+        const playerControls = document.getElementById('player-controls');
+        const controlPlay = document.getElementById('control-play');
+        const controlMute = document.getElementById('control-mute');
+        const volumeSlider = document.getElementById('volume-slider');
+        const qualitySelector = document.getElementById('quality-selector');
+        const controlFullscreen = document.getElementById('control-fullscreen');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const spinnerStatus = document.getElementById('spinner-status');
+        const errorOverlay = document.getElementById('error-overlay');
+        const errorRetry = document.getElementById('error-retry');
+        const toggleProxyError = document.getElementById('toggle-proxy-error');
+        const logOutput = document.getElementById('log-output');
+        const clearLogsBtn = document.getElementById('clear-logs');
+        const tokenSimulationCheckbox = document.getElementById('token-simulation');
+        const streamProxyCheckbox = document.getElementById('stream-proxy');
+        const lowLatencyCheckbox = document.getElementById('low-latency');
+        const bufferSlider = document.getElementById('buffer-slider');
+        const bufferValText = document.getElementById('buffer-val');
+        const progressBarCurrent = document.getElementById('progress-bar-current');
+        const progressBarBuffered = document.getElementById('progress-bar-buffered');
+        const progressBarContainer = document.getElementById('progress-bar-container');
+
+        // stats elements
+        const statQuality = document.getElementById('stat-quality');
+        const statBandwidth = document.getElementById('stat-bandwidth');
+        const statBuffer = document.getElementById('stat-buffer');
+        const statLatency = document.getElementById('stat-latency');
+        const statToken = document.getElementById('stat-token');
+        const tokenStatusIndicator = document.getElementById('token-status-indicator');
+        const optimizeNowBtn = document.getElementById('optimize-now');
+        const refreshTokenNowBtn = document.getElementById('refresh-token-now');
+
+        let hls = null;
+        let tokenRefreshInterval = null;
+        let statsInterval = null;
+        let currentToken = null;
+
+        // Configuration variables
+        const REMOTE_URL = "http://45.170.130.224:8000/play/a04i/index.m3u8";
+
+        // Helper to output to the logs panel
+        function addLog(message, type = 'info') {
+            const timeStr = new Date().toLocaleTimeString();
+            let colorClass = 'text-slate-400';
+            if (type === 'success') colorClass = 'text-emerald-400';
+            if (type === 'warn') colorClass = 'text-amber-400';
+            if (type === 'error') colorClass = 'text-rose-500 font-bold';
+            if (type === 'system') colorClass = 'text-blue-400';
+
+            const logDiv = document.createElement('div');
+            logDiv.className = colorClass;
+            logDiv.innerHTML = `[${timeStr}] ${message}`;
+            logOutput.appendChild(logDiv);
+            logOutput.scrollTop = logOutput.scrollHeight;
+        }
+
+        // Generate simulated token
+        function generateSimulatedToken() {
+            if (!tokenSimulationCheckbox.checked) {
+                currentToken = null;
+                statToken.textContent = "Desactivado";
+                tokenStatusIndicator.className = "w-2 h-2 rounded-full bg-slate-600";
+                return null;
+            }
+            // Generate a secure, simulated stream token
+            const sessionID = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+            const ts = Math.floor(Date.now() / 1000);
+            const expires = ts + 3600; // 1 hour expiry
+            currentToken = `sim_token_${sessionID}_exp_${expires}`;
+
+            statToken.textContent = `Válido (${sessionID.substring(0, 6)}...)`;
+            tokenStatusIndicator.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+            addLog(`Simulado nuevo token de acceso: ${currentToken.substring(0, 24)}...`, 'success');
+            return currentToken;
+        }
+
+        // Apply slider text changes
+        bufferSlider.addEventListener('input', () => {
+            bufferValText.textContent = bufferSlider.value + 's';
+        });
+
+        // Initialize Hls player
+        function initPlayer() {
+            // Reset state
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+
+            showLoading(true, "Configurando optimizador...");
+            errorOverlay.classList.add('hidden');
+
+            const isProxyActive = streamProxyCheckbox.checked;
+            const useLowLatency = lowLatencyCheckbox.checked;
+            const maxBufferLen = parseInt(bufferSlider.value);
+
+            // Determine direct vs proxy URL
+            // If proxy is active, we point to /proxy/play/a04i/index.m3u8 on our local server
+            // which serves HTTP safely under HTTPS or localhost
+            const sourceUrl = isProxyActive
+                ? `${window.location.origin}/proxy/play/a04i/index.m3u8`
+                : REMOTE_URL;
+
+            addLog(`Iniciando conexión con URL: ${sourceUrl}`, 'system');
+
+            // Generate token if enabled
+            if (tokenSimulationCheckbox.checked && !currentToken) {
+                generateSimulatedToken();
+            }
+
+            // Hls.js configurations optimized for direct M3U8 streaming
+            const hlsConfig = {
+                enableWorker: true,
+                lowLatencyMode: useLowLatency,
+                maxBufferLength: maxBufferLen,
+                maxMaxBufferLength: Math.max(maxBufferLen * 2, 30),
+                backBufferLength: Math.min(maxBufferLen, 10),
+                liveSyncDurationCount: useLowLatency ? 2 : 3,
+                liveMaxLatencyDurationCount: useLowLatency ? 4 : 8,
+                maxBufferSize: 30 * 1000 * 1000, // 30MB max memory limit
+                xhrSetup: function (xhr, url) {
+                    // Inject Simulated Token!
+                    if (tokenSimulationCheckbox.checked && currentToken) {
+                        // Append token query param or set header
+                        xhr.setRequestHeader('X-Simulated-Session', currentToken);
+                        xhr.setRequestHeader('Authorization', `Bearer ${currentToken}`);
+
+                        // We also simulate an optimized user-agent or additional stream parameter if requested
+                        xhr.setRequestHeader('X-Stream-Optimization', 'ultra-fluid-v2');
+                    }
+                }
+            };
+
+            addLog(`Hls.js optimizaciones aplicadas: Worker=${hlsConfig.enableWorker}, LowLatency=${hlsConfig.lowLatencyMode}, MaxBuffer=${hlsConfig.maxBufferLength}s`, 'info');
+
+            if (Hls.isSupported()) {
+                hls = new Hls(hlsConfig);
+
+                // Set stream url (we append custom simulated query token if proxy is not active, otherwise proxy handles it)
+                let playUrl = sourceUrl;
+                if (tokenSimulationCheckbox.checked && currentToken && !isProxyActive) {
+                    playUrl += `?token=${currentToken}&ts=${Date.now()}`;
+                }
+
+                hls.loadSource(playUrl);
+                hls.attachMedia(video);
+
+                hls.on(Hls.Events.MEDIA_ATTACHED, function () {
+                    addLog('Contenedor multimedia cargado.', 'success');
+                    video.play().catch(err => {
+                        addLog('Inicio de video pausado (esperando interacción del usuario)', 'warn');
+                    });
+                });
+
+                hls.on(Hls.Events.MANIFEST_PARSED, function (event, data) {
+                    addLog(`Manifiesto parsed. Calidades de transmisión disponibles: ${data.levels.length}`, 'success');
+                    showLoading(false);
+                    playOverlay.classList.add('hidden');
+                    updateQualityOptions(data.levels);
+                });
+
+                hls.on(Hls.Events.LEVEL_SWITCHED, function (event, data) {
+                    const level = hls.levels[data.level];
+                    const qualityName = level ? `${level.height}p (${(level.bitrate / 1000000).toFixed(1)} Mbps)` : 'Auto';
+                    statQuality.textContent = qualityName;
+                    statBandwidth.textContent = level ? `${(level.bitrate / 1000000).toFixed(1)} Mbps` : '-';
+                    addLog(`Calidad cambiada a: ${qualityName}`, 'info');
+                });
+
+                hls.on(Hls.Events.ERROR, function (event, data) {
+                    if (data.fatal) {
+                        addLog(`Error fatal detectado: ${data.type} - ${data.details}`, 'error');
+                        switch (data.type) {
+                            case Hls.ErrorTypes.NETWORK_ERROR:
+                                addLog('Error de red. Intentando recuperar...', 'warn');
+                                // Check if we should simulate token rotation upon net error
+                                if (tokenSimulationCheckbox.checked) {
+                                    addLog('Detectado error de red. Rotando token simulado para reintento...', 'warn');
+                                    generateSimulatedToken();
+                                }
+                                hls.startLoad();
+                                break;
+                            case Hls.ErrorTypes.MEDIA_ERROR:
+                                addLog('Error de procesamiento de media. Intentando recuperar...', 'warn');
+                                hls.recoverMediaError();
+                                break;
+                            default:
+                                handleError();
+                                break;
+                        }
+                    } else {
+                        // Non-fatal error logs
+                        if (data.details === "bufferStalledError") {
+                            addLog('Búfer estancado temporalmente. Solicitando fragmentos adicionales...', 'warn');
+                        }
+                    }
+                });
+
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                // native Safari support
+                addLog('Hls.js no soportado. Usando reproductor nativo del navegador.', 'warn');
+                let playUrl = sourceUrl;
+                if (tokenSimulationCheckbox.checked && currentToken) {
+                    playUrl += `?token=${currentToken}`;
+                }
+                video.src = playUrl;
+                video.addEventListener('loadedmetadata', function() {
+                    showLoading(false);
+                    playOverlay.classList.add('hidden');
+                    video.play();
+                });
+                video.addEventListener('error', function() {
+                    handleError();
+                });
+            } else {
+                addLog('Error: Su navegador no soporta transmisiones HLS (M3U8).', 'error');
+                handleError();
+            }
+
+            // Set stats polling
+            startStatsPolling();
+        }
+
+        // Show/hide spinner
+        function showLoading(show, message = "") {
+            if (show) {
+                loadingSpinner.classList.remove('hidden');
+                if (message) spinnerStatus.textContent = message;
+            } else {
+                loadingSpinner.classList.add('hidden');
+            }
+        }
+
+        // Show error overlay
+        function handleError() {
+            showLoading(false);
+            errorOverlay.classList.remove('hidden');
+        }
+
+        // Populate quality select levels
+        function updateQualityOptions(levels) {
+            qualitySelector.innerHTML = '<option value="auto">Auto Calidad</option>';
+            levels.forEach((level, index) => {
+                const height = level.height || 'SD';
+                const bitrateMbps = (level.bitrate / 1000000).toFixed(1);
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${height}p (${bitrateMbps} Mbps)`;
+                qualitySelector.appendChild(option);
+            });
+        }
+
+        // Stats Polling
+        function startStatsPolling() {
+            if (statsInterval) clearInterval(statsInterval);
+            statsInterval = setInterval(() => {
+                if (!video) return;
+
+                // Buffered calculation
+                if (video.buffered && video.buffered.length > 0) {
+                    const bufferedEnd = video.buffered.end(video.buffered.length - 1);
+                    const duration = video.currentTime;
+                    const bufferSecs = Math.max(0, bufferedEnd - duration);
+                    statBuffer.textContent = `${bufferSecs.toFixed(1)}s`;
+
+                    if (bufferSecs < 1.5) {
+                        statBuffer.className = "text-sm font-bold text-rose-500 font-mono";
+                    } else if (bufferSecs < 4) {
+                        statBuffer.className = "text-sm font-bold text-amber-500 font-mono";
+                    } else {
+                        statBuffer.className = "text-sm font-bold text-emerald-400 font-mono";
+                    }
+
+                    // Progress indicators
+                    if (video.duration) {
+                        progressBarCurrent.style.width = `${(video.currentTime / video.duration) * 100}%`;
+                        progressBarBuffered.style.width = `${(bufferedEnd / video.duration) * 100}%`;
+                    } else {
+                        // Live mode visual indication
+                        progressBarCurrent.style.width = '100%';
+                        progressBarBuffered.style.width = '100%';
+                    }
+                }
+
+                // Latency simulation display
+                if (hls && hls.latency !== undefined) {
+                    statLatency.textContent = `${hls.latency.toFixed(2)}s`;
+                } else {
+                    statLatency.textContent = lowLatencyCheckbox.checked ? "Baja (Estimada < 2s)" : "Estándar (~5s)";
+                }
+
+            }, 1000);
+        }
+
+        // Control handlers
+        bigPlayBtn.addEventListener('click', () => {
+            initPlayer();
+        });
+
+        controlPlay.addEventListener('click', () => {
+            if (video.paused) {
+                video.play();
+                controlPlay.innerHTML = '<i data-lucide="pause" class="w-5 h-5 fill-current"></i>';
+                lucide.createIcons();
+            } else {
+                video.pause();
+                controlPlay.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current"></i>';
+                lucide.createIcons();
+            }
+        });
+
+        // Sync control button state with video playing/pausing state
+        video.addEventListener('play', () => {
+            controlPlay.innerHTML = '<i data-lucide="pause" class="w-5 h-5 fill-current"></i>';
+            lucide.createIcons();
+        });
+
+        video.addEventListener('pause', () => {
+            controlPlay.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-current"></i>';
+            lucide.createIcons();
+        });
+
+        controlMute.addEventListener('click', () => {
+            video.muted = !video.muted;
+            if (video.muted) {
+                controlMute.innerHTML = '<i data-lucide="volume-x" class="w-5 h-5"></i>';
+                volumeSlider.value = 0;
+            } else {
+                controlMute.innerHTML = '<i data-lucide="volume-2" class="w-5 h-5"></i>';
+                volumeSlider.value = video.volume;
+            }
+            lucide.createIcons();
+        });
+
+        volumeSlider.addEventListener('input', () => {
+            video.volume = volumeSlider.value;
+            video.muted = (volumeSlider.value == 0);
+            if (video.muted) {
+                controlMute.innerHTML = '<i data-lucide="volume-x" class="w-5 h-5"></i>';
+            } else {
+                controlMute.innerHTML = '<i data-lucide="volume-2" class="w-5 h-5"></i>';
+            }
+            lucide.createIcons();
+        });
+
+        qualitySelector.addEventListener('change', () => {
+            if (!hls) return;
+            const value = qualitySelector.value;
+            if (value === 'auto') {
+                hls.currentLevel = -1;
+                addLog('Calidad cambiada a modo Automático', 'system');
+            } else {
+                hls.currentLevel = parseInt(value);
+                addLog(`Forzando calidad de transmisión a nivel: ${value}`, 'warn');
+            }
+        });
+
+        controlFullscreen.addEventListener('click', () => {
+            if (video.requestFullscreen) {
+                video.requestFullscreen();
+            } else if (video.webkitRequestFullscreen) { /* Safari */
+                video.webkitRequestFullscreen();
+            } else if (video.msRequestFullscreen) { /* IE11 */
+                video.msRequestFullscreen();
+            }
+        });
+
+        errorRetry.addEventListener('click', () => {
+            initPlayer();
+        });
+
+        toggleProxyError.addEventListener('click', () => {
+            streamProxyCheckbox.checked = true;
+            addLog('Activando Proxy Local Automáticamente para evitar bloqueos.', 'warn');
+            initPlayer();
+        });
+
+        clearLogsBtn.addEventListener('click', () => {
+            logOutput.innerHTML = '<div class="text-slate-500">[System] Registros limpiados.</div>';
+        });
+
+        // Optimization now trigger
+        optimizeNowBtn.addEventListener('click', () => {
+            addLog('Ejecutando script de optimización de red en vivo...', 'system');
+            if (hls) {
+                // Clear buffers and force immediate reload at current position
+                const currentPos = video.currentTime;
+                addLog('Forzando vaciado de buffer de transmisión para mejorar la fluidez...', 'info');
+                hls.trigger(Hls.Events.BUFFER_FLUSHING, {startOffset: 0, endOffset: Infinity, type: 'video'});
+                addLog('Buffer vaciado correctamente. Recargando fragmentos...', 'success');
+            } else {
+                initPlayer();
+            }
+        });
+
+        // Force Token Refresh
+        refreshTokenNowBtn.addEventListener('click', () => {
+            generateSimulatedToken();
+            if (hls) {
+                addLog('Se ha refrescado el token. Reiniciando conexión del Stream para aplicar cambios.', 'info');
+                const currentPos = video.currentTime;
+                // Re-load the manifest with the new token
+                const isProxyActive = streamProxyCheckbox.checked;
+                const sourceUrl = isProxyActive ? `${window.location.origin}/proxy/play/a04i/index.m3u8` : REMOTE_URL;
+                let playUrl = sourceUrl;
+                if (tokenSimulationCheckbox.checked && currentToken && !isProxyActive) {
+                    playUrl += `?token=${currentToken}&ts=${Date.now()}`;
+                }
+                hls.loadSource(playUrl);
+                hls.startLoad();
+            }
+        });
+
+        // Token refresh loop
+        tokenRefreshInterval = setInterval(() => {
+            if (tokenSimulationCheckbox.checked && currentToken) {
+                addLog('Refresco periódico de token en ejecución...', 'info');
+                generateSimulatedToken();
+            }
+        }, 120000); // refresh every 2 mins to keep the session perfectly fluid
+
+    </script>
+</body>
+</html>

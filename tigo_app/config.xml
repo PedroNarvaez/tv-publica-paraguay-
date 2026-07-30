@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.tigosport.player" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>TigoSportPlayer</name>
+    <description>Tigo Sport Py optimized player and stream proxy</description>
+    <author email="dev@tigosport.com" href="http://tigosport.com">Tigo Sport Py Developer</author>
+    <content src="index.html" />
+    <access origin="*" />
+    <allow-navigation href="*" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <preference name="KeepRunning" value="true" />
+    <preference name="AllowUntrustedCerts" value="true" />
+    <preference name="AllowInlineMediaPlayback" value="true" />
+    <preference name="MixedContentMode" value="0" />
+</widget>
